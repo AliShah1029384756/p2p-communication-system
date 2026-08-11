@@ -4,97 +4,88 @@ const { ExpressPeerServer } = require('peer');
 const os = require('os');
 const path = require('path');
 
-// Get local IP address
 const getLocalIPs = () => {
     const interfaces = os.networkInterfaces();
     const addresses = [];
-    
+
     for (const name of Object.keys(interfaces)) {
-        for (const iface of interfaces[name]) {
+        for (const iface of interfaces[name] || []) {
             if (iface.family === 'IPv4') {
                 addresses.push({
-                    name: name,
+                    name,
                     address: iface.address,
                     internal: iface.internal
                 });
             }
         }
     }
+
     return addresses;
 };
 
-const localIP = getLocalIPs();
-const PORT = 3001;
-
+const PORT = Number(process.env.PORT) || 3001;
 const app = express();
+
 app.use(cors({
-    origin: ['http://localhost:3000', 'http://localhost:3001'],
+    origin: ['http://localhost:3000', `http://localhost:${PORT}`],
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
     optionsSuccessStatus: 200
 }));
 
-// Serve static files from the React build directory
 app.use(express.static(path.join(__dirname, 'build')));
 
-// Add OPTIONS handler
-app.options('*', cors());
-
 const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log('Server is running on:');
-    console.log(`Local: http://localhost:${PORT}`);
-    console.log(`React app: http://localhost:3000`);
-    
-    const ips = getLocalIPs();
-    console.log('\nAvailable Network Addresses:');
-    ips.forEach(ip => {
-        console.log(`${ip.name}: http://${ip.address}:${PORT}`);
-    });
-    
-    console.log('\nPeerJS server is available at /peerjs/myapp');
+    console.log(`Signaling server: http://localhost:${PORT}`);
+    console.log('PeerJS endpoint: /peerjs/myapp');
+
+    const networkAddresses = getLocalIPs().filter(ip => !ip.internal);
+    if (networkAddresses.length) {
+        console.log('\nLAN addresses:');
+        networkAddresses.forEach(ip => console.log(`${ip.name}: http://${ip.address}:${PORT}`));
+    }
 });
 
 const peerServer = ExpressPeerServer(server, {
     path: '/myapp',
     allow_discovery: true,
-    debug: true,
+    debug: false,
     proxied: false,
     pingInterval: 5000,
     ssl: false,
-    port: 3001
+    port: PORT
 });
 
 app.use('/peerjs', peerServer);
 
-// Add a health check endpoint
 app.get('/health', (req, res) => {
-    res.send('Server is running');
+    res.status(200).json({ status: 'ok', service: 'p2p-signaling-server' });
 });
 
-// Serve React app for all other routes
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'build', 'index.html'));
 });
 
-// Handle shutdown gracefully
-process.on('SIGINT', () => {
-    console.log('Shutting down server...');
+const shutdown = (signal) => {
+    console.log(`${signal}: shutting down server...`);
     server.close(() => {
         console.log('Server shut down.');
         process.exit(0);
     });
-});
+};
 
-// Error handling
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
 server.on('error', (error) => {
     console.error('Server error:', error);
 });
 
 peerServer.on('connection', (client) => {
-    console.log('Client connected:', client.getId());
+    console.log('Peer connected:', client.getId());
 });
 
 peerServer.on('disconnect', (client) => {
-    console.log('Client disconnected:', client.getId());
+    console.log('Peer disconnected:', client.getId());
 });
