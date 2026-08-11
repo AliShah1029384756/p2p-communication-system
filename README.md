@@ -1,63 +1,87 @@
 # P2P Communication System
 
-Peer-to-peer communication platform built with React and Node.js for LAN-based messaging and file sharing workflows.
+A LAN-focused peer-to-peer communication and file-sharing application built with React, Node.js, Express, and PeerJS. The project demonstrates practical peer discovery, signaling, direct data transfer, and an optional Electron entry point.
 
-## Problem Statement
+## Overview
 
-Enable direct communication and file sharing between peers in local networks with a practical signaling workflow and developer-friendly setup.
+The system uses a small Express + PeerJS signaling server to help peers establish connections. After discovery, communication and file-transfer workflows can occur directly between connected peers.
 
-## Solution Overview
+> **Scope:** This project is designed primarily as a networking/coursework demonstration for trusted local networks. It is not presented as a production-secure messaging platform.
 
-The project combines a React frontend with an Express + PeerJS signaling server. Peers discover each other through signaling and then exchange communication/data directly.
+## Key Features
 
-## Features
+- Real-time peer communication over a LAN
+- Peer-to-peer file-sharing workflow
+- PeerJS signaling server for connection setup
+- React-based frontend
+- Optional Electron desktop entry point
+- Server health endpoint for basic availability checks
 
-- Real-time peer communication over LAN
-- Peer-to-peer file sharing workflow
-- Signaling server for peer connection setup
-- Optional Electron entry point
+## Architecture
+
+```text
+┌─────────────────────┐
+│   React Frontend    │
+│    Port 3000        │
+└──────────┬──────────┘
+           │ signaling / peer setup
+           ▼
+┌─────────────────────┐
+│ Express + PeerJS    │
+│ Signaling Server    │
+│    Port 3001        │
+└──────────┬──────────┘
+           │ peer discovery
+           ▼
+   ┌───────┴────────┐
+   │                │
+┌──▼───┐         ┌──▼───┐
+│Peer A│◄───────►│Peer B│
+└──────┘  P2P    └──────┘
+   direct communication/data transfer
+```
 
 ## Tech Stack
 
-- Frontend: React 18, styled-components, react-icons
-- Peer-to-peer: peerjs
-- Backend: Node.js, Express, peer (ExpressPeerServer), cors
-- Optional desktop shell: Electron (`main.js`)
+- **Frontend:** React 18, styled-components, react-icons
+- **P2P:** PeerJS
+- **Backend:** Node.js, Express, ExpressPeerServer, CORS
+- **Desktop:** Electron (optional)
+- **Development:** npm, concurrently
 
 ## Project Structure
 
 ```text
 P2P Communication System/
-|- src/                 # Frontend React source
-|- public/              # Static frontend assets
-|- server.js            # Express + PeerJS signaling server
-|- main.js              # Electron entry point
-|- package.json
-|- package-lock.json
+├── src/                 # React frontend source
+├── public/              # Static frontend assets
+├── server.js            # Express + PeerJS signaling server
+├── main.js              # Optional Electron entry point
+├── package.json
+└── package-lock.json
 ```
 
 ## Prerequisites
 
-- Node.js 18+ recommended
-- npm 9+ recommended
+- Node.js 18+
+- npm 9+
+- Two or more devices/peers on the same LAN for real peer-to-peer testing
 
 ## Installation
-
-From the project directory:
 
 ```bash
 npm install
 ```
 
-## Running the App
+## Run Locally
 
-### Development (recommended)
-
-Runs React (3000) and signaling server (3001):
+### Recommended: frontend + signaling server
 
 ```bash
 npm run dev
 ```
+
+This starts the React development server and the signaling server together.
 
 ### Frontend only
 
@@ -71,62 +95,76 @@ npm start
 npm run start-server
 ```
 
-### Production build + server
+### Production-style build
 
 ```bash
 npm run build
 npm run deploy
 ```
 
-## Network Endpoints
+## Endpoints
 
-- React app: `http://localhost:3000`
-- Signaling server: `http://localhost:3001`
-- PeerJS endpoint: `http://localhost:3001/peerjs/myapp`
-- Health check: `http://localhost:3001/health`
+| Service | Default address |
+|---|---|
+| React frontend | `http://localhost:3000` |
+| Signaling server | `http://localhost:3001` |
+| PeerJS endpoint | `http://localhost:3001/peerjs/myapp` |
+| Health check | `http://localhost:3001/health` |
 
-The server logs all available local IPv4 addresses so peers on the same network can connect.
+The signaling server can expose available LAN IPv4 addresses at startup to help identify the address other peers should use.
 
-## Available Scripts
+## Testing Across a LAN
 
-- `npm start`: Start React development server on port 3000.
-- `npm run start-server`: Start Express + PeerJS server on port 3001.
-- `npm run dev`: Run both frontend and backend concurrently.
-- `npm run build`: Build production frontend assets.
-- `npm test`: Run tests in watch mode.
-- `npm run deploy`: Build and start server for production.
+1. Start the application on the host machine with `npm run dev`.
+2. Make sure the host and peer devices are connected to the same local network.
+3. Allow the Node.js server through the local firewall if required.
+4. Open the frontend using the host machine's LAN address rather than `localhost` on another device.
+5. Connect peers and test messaging/file-sharing workflows.
 
-## How File Sharing Works (High Level)
+## File-Sharing Workflow
 
-1. A peer requests file metadata from connected peers.
-2. Peers respond with available file lists.
-3. A selected file is requested from a specific peer.
-4. File data is transferred over peer connections and downloaded locally.
+At a high level:
 
-## Notes
+1. A peer discovers/connects to another peer through the signaling workflow.
+2. Connected peers exchange available file metadata.
+3. A peer requests a selected file from another peer.
+4. The requested data is transferred through the peer connection and saved locally.
 
-- Designed primarily for same-network / LAN usage
-- Ensure ports `3000` and `3001` are available
-- Allow local Node.js/browser traffic if firewall blocks peer communication
+## Security & Limitations
 
-## Limitations
+This project is intentionally scoped as a LAN/coursework networking project.
 
-- Optimized primarily for same-network usage.
-- Security hardening and identity verification are minimal in coursework mode.
+- Peer identity verification is minimal.
+- Authentication is not implemented as a production identity system.
+- It should not be exposed directly to an untrusted public network.
+- Firewall and browser/network permissions may affect LAN connectivity.
+- End-to-end encryption and resumable transfer are future improvements rather than claims of the current implementation.
 
 ## Future Improvements
 
-- Add authentication and peer identity verification.
-- Add transfer progress UI for large files.
-- Add resumable chunked transfer retries.
-- Add end-to-end encryption for all payloads by default.
+- Peer authentication and stronger identity verification
+- End-to-end encryption for application payloads
+- Transfer progress indicators
+- Chunked/resumable file transfers
+- Better connection/reconnection handling
+- Production deployment configuration
+
+## Available Scripts
+
+- `npm start` — start the React development server.
+- `npm run start-server` — start the Express + PeerJS signaling server.
+- `npm run dev` — start frontend and backend together.
+- `npm run build` — create the frontend production build.
+- `npm test` — run the React test suite.
+- `npm run deploy` — build the frontend and start the server.
 
 ## License
 
-Currently portfolio and coursework use. Add an explicit LICENSE file for open reuse.
+This repository is currently intended for portfolio and coursework use. Add an explicit open-source license if the project is later distributed for reuse.
 
-## Contact
+## Author
 
-- Maintainer: Syed Muhammad Ali Naqvi
+**Syed Muhammad Ali Naqvi**
+
 - GitHub: https://github.com/AliShah1029384756
 - LinkedIn: https://linkedin.com/in/ali-naqvi-1a9576331
