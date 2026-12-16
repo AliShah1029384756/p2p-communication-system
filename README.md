@@ -1,5 +1,8 @@
 # P2P Communication System
 
+> **Browser preview:** [WebRTC peer-connection preview](https://alishah1029384756.github.io/AliShah1029384756/demos/#p2p) — standalone sample-data preview; not connected to the original backend.
+
+
 A LAN-focused peer-to-peer communication and file-sharing application built with React, Node.js, Express, and PeerJS. The project demonstrates practical peer discovery, signaling, direct data transfer, and an optional Electron entry point.
 
 ## Overview
